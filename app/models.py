@@ -116,6 +116,7 @@ class Document(SQLModel, table=True):
     error_message: str | None = None      # 失敗したときの理由
     chunk_count: int = 0
     size_bytes: int | None = None         # 資料の大きさ（バイト）
+    content: bytes | None = None          # アップロードされた中身（ワーカーがここから読む）
     created_at: datetime = Field(default_factory=utc_now)
 
 

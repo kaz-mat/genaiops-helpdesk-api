@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import config
 from app.auth import check_secret
+from app.jobs import qapp
 from app.llm.factory import check_provider
 from app.routers import (ask, assistant, auth, chat, conversations, documents, hello,
                          tickets)
@@ -14,7 +15,8 @@ from app.routers import (ask, assistant, auth, chat, conversations, documents, h
 async def lifespan(app: FastAPI):
     check_provider()            # 設定の間違いは、起動の時点で知らせる
     check_secret()              # 署名の鍵が無ければ起動しない
-    yield
+    with qapp.open():           # ジョブキューにつなぐ（同期で開く。ジョブを入れるだけなら、これで足りる）
+        yield
 
 
 app = FastAPI(title="社内ヘルプデスク AI アシスタント API", lifespan=lifespan)

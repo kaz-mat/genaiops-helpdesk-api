@@ -1,15 +1,17 @@
 """チャンクの保存と、意味の近さでの検索（PostgreSQL ＋ pgvector）"""
-from sqlalchemy import text
+from sqlalchemy import delete, text
 from sqlmodel import Session, select
 
 from app import db
 from app.models import Chunk, Document
 
 
-def save_chunks(doc_id: int, start: int, texts: list[str], vectors: list[list[float]]) -> None:
+def replace_chunks(doc_id: int, texts: list[str], vectors: list[list[float]]) -> None:
+    """資料の断片を入れ替える（古い断片を消して新しい断片を書く。1つのトランザクションで確定する）"""
     with Session(db.engine) as session:
+        session.exec(delete(Chunk).where(Chunk.document_id == doc_id))
         for i, (text, vector) in enumerate(zip(texts, vectors)):
-            session.add(Chunk(document_id=doc_id, idx=start + i, text=text, embedding=vector))
+            session.add(Chunk(document_id=doc_id, idx=i, text=text, embedding=vector))
         session.commit()
 
 

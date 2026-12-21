@@ -1,35 +1,32 @@
 """資料の窓口（アップロード・一覧・削除）"""
-from fastapi import (APIRouter, BackgroundTasks, Depends, HTTPException,
-                     UploadFile)
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from sqlmodel import Session, select
 
 from app import config
 from app.auth import get_current_user
 from app.db import get_session
-from app.llm.base import LLMClient
-from app.llm.factory import get_llm
+from app.jobs import ingest_document
 from app.models import Chunk, Document, DocumentRead, User
-from app.rag.ingest import ingest
 
 router = APIRouter(tags=["documents"])
 
 
 @router.post("/documents", status_code=202, response_model=DocumentRead)
-async def upload(file: UploadFile, tasks: BackgroundTasks,
-                 user: User = Depends(get_current_user),
-                 session: Session = Depends(get_session),
-                 llm: LLMClient = Depends(get_llm)):
+def upload(file: UploadFile,
+           user: User = Depends(get_current_user),
+           session: Session = Depends(get_session)):
     name = file.filename or ""
     if not name.lower().endswith((".md", ".pdf")):
         raise HTTPException(status_code=400, detail="Markdown（.md）か PDF（.pdf）の資料だけ受け付けます")
-    data = await file.read()
+    data = file.file.read()            # 同期の関数なので、ファイルも同期で読む
     if len(data) > config.MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="資料が大きすぎます（1MB まで）")
-    doc = Document(user_id=user.id, filename=name, status="processing", size_bytes=len(data))
+    doc = Document(user_id=user.id, filename=name, status="processing",
+                   size_bytes=len(data), content=data)            # 中身もデータベースに置く（ワーカーが読む）
     session.add(doc)
     session.commit()
     session.refresh(doc)
-    tasks.add_task(ingest, doc.id, name, data, llm)    # 埋め込みは、レスポンスを返したあとに裏で
+    ingest_document.defer(document_id=doc.id)    # ジョブをキューに入れる（取り込みはワーカーが動かす）
     return doc
 
 
@@ -37,6 +34,16 @@ async def upload(file: UploadFile, tasks: BackgroundTasks,
 def list_documents(user: User = Depends(get_current_user),
                    session: Session = Depends(get_session)):
     return session.exec(select(Document).order_by(Document.id)).all()
+
+
+@router.get("/documents/{document_id}", response_model=DocumentRead)
+def get_document(document_id: int,
+                 user: User = Depends(get_current_user),
+                 session: Session = Depends(get_session)):
+    doc = session.get(Document, document_id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="資料が見つかりません")
+    return doc
 
 
 @router.delete("/documents/{document_id}", status_code=204)

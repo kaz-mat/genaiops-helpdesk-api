@@ -5,10 +5,11 @@ os.environ.setdefault("JWT_SECRET", "test-only-secret-for-pytest-0123456789")   
 
 import pytest
 from fastapi.testclient import TestClient
+from procrastinate.testing import InMemoryConnector
 from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel, create_engine
 
-from app import db
+from app import db, jobs
 from app.db import get_session
 from app.llm.base import LLMError
 from app.llm.factory import get_llm
@@ -68,7 +69,11 @@ def client(fake_llm, monkeypatch):
     # ② Depends で受け取っているものを、テストのときだけ差し替える
     app.dependency_overrides[get_session] = get_test_session
     app.dependency_overrides[get_llm] = lambda: fake_llm
-    client = TestClient(app)
-    client.headers["Authorization"] = login(client, "yamada@example.com")   # ログインした状態で始める
-    yield client
+    monkeypatch.setattr(jobs, "get_llm", lambda: fake_llm)   # ワーカーが使う LLM も偽物に
+    # ③ ジョブキューは、メモリの中だけで動く偽物に替える（PostgreSQL につながない）
+    with jobs.qapp.replace_connector(InMemoryConnector()):
+        with jobs.qapp.open():
+            client = TestClient(app)
+            client.headers["Authorization"] = login(client, "yamada@example.com")   # ログインした状態で始める
+            yield client
     app.dependency_overrides.clear()
