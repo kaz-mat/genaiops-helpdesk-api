@@ -1,0 +1,16 @@
+# compose.yaml … 開発用の PostgreSQL（pgvector の拡張機能つき）
+# 起動: docker compose up -d ／ 停止: docker compose stop ／ ログ: docker compose logs db
+services:
+  db:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: helpdesk
+      POSTGRES_PASSWORD: helpdesk      # 自分の PC の中だけで使う練習用の値（本番では使わない）
+      POSTGRES_DB: helpdesk
+    ports:
+      - "5432:5432"                    # PC の 5432 番を、コンテナの 5432 番へつなぐ
+    volumes:
+      - pgdata:/var/lib/postgresql     # データを残す場所（コンテナを作り直しても消えない）
+
+volumes:
+  pgdata:

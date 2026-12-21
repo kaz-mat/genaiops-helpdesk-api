@@ -25,7 +25,7 @@ async def ask(req: AskRequest,
         q = np.array((await llm.embed([req.question], kind="query"))[0])   # ① 質問もベクトルに
     except LLMError as e:
         raise HTTPException(status_code=503, detail=str(e))
-    hits = search(session, q, k=config.TOP_K)                              # ② 近いチャンクを上位から
+    hits = search(session, q, k=config.TOP_K, document_id=req.document_id)  # ② 近いチャンクを上位から
     sources = [Source(document=session.get(Document, c.document_id).filename,
                       text=c.text[:80], score=round(score, 3)) for c, score in hits]
     if not hits or hits[0][1] < config.MIN_SCORE:

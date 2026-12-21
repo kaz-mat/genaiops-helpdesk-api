@@ -3,7 +3,8 @@ from datetime import datetime, timezone
 from typing import Literal
 
 from pydantic import EmailStr
-from sqlalchemy import JSON, Column
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import Index
 from sqlmodel import Field, SQLModel
 
 
@@ -112,8 +113,9 @@ class Document(SQLModel, table=True):
     user_id: int = Field(foreign_key="user.id", index=True)     # 入れた人
     filename: str = Field(max_length=200)
     status: str = "processing"            # processing（処理中）/ ready（準備完了）/ failed（失敗）
-    error: str | None = None
+    error_message: str | None = None      # 失敗したときの理由
     chunk_count: int = 0
+    size_bytes: int | None = None         # 資料の大きさ（バイト）
     created_at: datetime = Field(default_factory=utc_now)
 
 
@@ -121,21 +123,26 @@ class DocumentRead(SQLModel):
     id: int
     filename: str
     status: str
-    error: str | None
+    error_message: str | None
     chunk_count: int
+    size_bytes: int | None
     created_at: datetime
 
 
 class Chunk(SQLModel, table=True):
+    # 近い順の検索を速くする HNSW のインデックス（コサイン距離用）
+    __table_args__ = (Index("ix_chunk_embedding_hnsw", "embedding", postgresql_using="hnsw",
+                            postgresql_ops={"embedding": "vector_cosine_ops"}),)
     id: int | None = Field(default=None, primary_key=True)
     document_id: int = Field(foreign_key="document.id", index=True)
     idx: int                                                     # 資料の中で何番目か
     text: str
-    vector: list[float] = Field(sa_column=Column(JSON))          # 埋め込み（768個の数値）
+    embedding: list[float] = Field(sa_type=Vector(768))          # 埋め込み（768個の数値。pgvector の vector 型）
 
 
 class AskRequest(SQLModel):
     question: str = Field(min_length=1, max_length=500)
+    document_id: int | None = None       # 1つの資料の中だけで探すときに指定する（省略するとすべての資料）
 
 
 class Source(SQLModel):

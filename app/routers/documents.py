@@ -25,7 +25,7 @@ async def upload(file: UploadFile, tasks: BackgroundTasks,
     data = await file.read()
     if len(data) > config.MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="資料が大きすぎます（1MB まで）")
-    doc = Document(user_id=user.id, filename=name, status="processing")
+    doc = Document(user_id=user.id, filename=name, status="processing", size_bytes=len(data))
     session.add(doc)
     session.commit()
     session.refresh(doc)
