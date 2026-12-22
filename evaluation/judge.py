@@ -31,12 +31,14 @@ def build_judge_prompt(question: str, sources: list[str], answer: str) -> str:
     return f"## 質問\n{question}\n\n## 資料\n{docs}\n\n## 回答\n{answer}"
 
 
-async def judge(llm, question: str, sources: list[str], answer: str) -> tuple[Verdict, bool]:
-    """判定と「保存した結果を使ったか」を返す。同じ入力の判定は保存した結果を使う（回数の上限と費用の節約）"""
+async def judge(llm, question: str, sources: list[str], answer: str,
+                use_cache: bool = True) -> tuple[Verdict, bool]:
+    """判定と「保存した結果を使ったか」を返す。同じ入力の判定は保存した結果を使う（回数の上限と費用の節約）
+    use_cache=False のときは、毎回判定役に聞く（判定のゆらぎも含めて測るとき）"""
     prompt = build_judge_prompt(question, sources, answer)
     key = hashlib.sha256(f"{JUDGE_VERSION}\n{llm.model}\n{prompt}".encode()).hexdigest()[:16]
     path = CACHE / f"{key}.json"
-    if path.exists():
+    if use_cache and path.exists():
         return Verdict.model_validate_json(path.read_text(encoding="utf-8")), True
     verdict = await llm.extract(prompt, Verdict, system=JUDGE_SYSTEM)
     CACHE.mkdir(exist_ok=True)

@@ -25,7 +25,7 @@ HERE = Path(__file__).parent
 WAIT_SECONDS = 5
 
 
-async def main(use_judge: bool, k: int) -> list[dict]:
+async def main(use_judge: bool, k: int, use_cache: bool = True) -> list[dict]:
     items = json.loads((HERE / "dataset.json").read_text(encoding="utf-8"))
     llm = get_llm()
     results = []
@@ -42,7 +42,7 @@ async def main(use_judge: bool, k: int) -> list[dict]:
                "checks": checks, "code_pass": all(checks.values()), "trace_id": trace_id}
         if use_judge:
             await asyncio.sleep(WAIT_SECONDS)
-            verdict, cached = await judge(llm, item["question"], row["texts"], result.text)
+            verdict, cached = await judge(llm, item["question"], row["texts"], result.text, use_cache)
             row["judge"], row["judge_reason"] = verdict.verdict, verdict.reason
         results.append(row)
         mark = "○" if row["code_pass"] and row.get("judge", "PASS") == "PASS" else "×"
