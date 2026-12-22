@@ -1,7 +1,8 @@
 """エージェント: 道具を使いながら、ゴールまで進むループ"""
-import logging
 from dataclasses import dataclass, field
 from datetime import datetime
+
+import structlog
 
 from app import config
 from app.limits import JST, record_usage
@@ -11,7 +12,7 @@ from app.tools.calendar import ADD_BUSINESS_DAYS, WEEKDAYS
 from app.tools.documents import SEARCH_DOCUMENTS
 from app.tools.tickets import CREATE_TICKET, SEARCH_TICKETS
 
-logger = logging.getLogger("app.agent")
+log = structlog.get_logger("app.agent")
 
 # 安全装置②：この用途に必要な道具だけを渡す（削除やメール送信の道具は渡さない）
 TOOLS: dict[str, ToolSpec] = {t.name: t for t in
@@ -56,7 +57,7 @@ async def run_agent(llm, message: str, ctx: ToolContext, endpoint: str = "/assis
             spec = TOOLS.get(call.name)
             yield Event("progress", spec.progress if spec else "処理しています…")
             result = await run_tool(call, TOOLS, ctx)
-            logger.info("tool=%s args=%s error=%s", call.name, call.args, result.get("error"))
+            log.info("道具を使いました", tool=call.name, error=result.get("error"))   # 引数は書かない（個人の情報が入りうる）
             yield Event("step", "", {"tool": call.name, "args": call.args, "result": result})
             items.append(ToolResult(call=call, result=result))  # 結果を付け加えて、もう一度
     yield Event("answer", GIVE_UP)                              # 上限に達したら、決めた文で終わる

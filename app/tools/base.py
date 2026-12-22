@@ -9,6 +9,7 @@ from sqlmodel import Session
 
 from app.llm.base import ToolCall
 from app.models import User
+from app.telemetry import tracer
 
 logger = logging.getLogger("app.tools")
 
@@ -46,6 +47,17 @@ def args_error(e: ValidationError) -> dict:
 
 
 async def run_tool(call: ToolCall, tools: dict[str, ToolSpec], ctx: ToolContext) -> dict:
+    """道具の実行を、1つの span として記録する（自分で回すツール呼び出しは、自動では記録されない）"""
+    with tracer.start_as_current_span(f"execute_tool {call.name}") as span:
+        span.set_attribute("gen_ai.operation.name", "execute_tool")
+        span.set_attribute("gen_ai.tool.name", call.name)
+        result = await _run_tool(call, tools, ctx)
+        if "error" in result:
+            span.set_attribute("tool.error", result["error"])
+        return result
+
+
+async def _run_tool(call: ToolCall, tools: dict[str, ToolSpec], ctx: ToolContext) -> dict:
     """提案された道具を、チェックしてから実行する。失敗しても例外にせず、結果として返す"""
     spec = tools.get(call.name)
     if spec is None:                                   # 表に無い名前は実行しない

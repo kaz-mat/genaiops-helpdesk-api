@@ -4,11 +4,17 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import config
-from app.auth import check_secret
-from app.jobs import qapp
-from app.llm.factory import check_provider
-from app.routers import (ask, assistant, auth, chat, conversations, documents, hello,
-                         tickets)
+from app.logs import setup_logging
+from app.telemetry import setup_tracing
+
+setup_logging()                     # ログを JSON に
+setup_tracing("helpdesk-api")       # トレースの準備（Gemini の呼び出しも自動で記録）
+
+from app.auth import check_secret  # noqa: E402
+from app.jobs import qapp  # noqa: E402
+from app.llm.factory import check_provider  # noqa: E402
+from app.routers import (ask, assistant, auth, chat, conversations, documents,  # noqa: E402
+                         hello, tickets)
 
 
 @asynccontextmanager
@@ -19,7 +25,10 @@ async def lifespan(app: FastAPI):
         yield
 
 
-app = FastAPI(title="社内ヘルプデスク AI アシスタント API", lifespan=lifespan)
+# FastAPI は、リクエストごとの span を自分で作る（OpenTelemetry に対応）。
+# 送り先は telemetry.py で決めるので、FastAPI に送り先を足させない（足すと二重に送られる）
+app = FastAPI(title="社内ヘルプデスク AI アシスタント API", lifespan=lifespan,
+              telemetry={"auto_configure": False})
 
 # 別の場所に置いたブラウザの画面から呼ぶときだけ、許す相手を指定する（"*" にしない）
 if config.ALLOWED_ORIGINS:

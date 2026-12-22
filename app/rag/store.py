@@ -4,6 +4,7 @@ from sqlmodel import Session, select
 
 from app import db
 from app.models import Chunk, Document
+from app.telemetry import tracer
 
 
 def replace_chunks(doc_id: int, texts: list[str], vectors: list[list[float]]) -> None:
@@ -31,7 +32,12 @@ def search(session: Session, q, k: int = 4, document_id: int | None = None):
     query = select(Chunk, distance).join(Document).where(Document.status == "ready")
     if document_id is not None:
         query = query.where(Chunk.document_id == document_id)          # 資料を1つに絞る
-    # 絞り込みで件数が足りないときは、インデックスを続けて探す（pgvector 0.8 から）
-    session.execute(text("SET LOCAL hnsw.iterative_scan = strict_order"))
-    rows = session.exec(query.order_by(distance).limit(k)).all()       # 近い順に k 件だけ、データベースが選ぶ
+    with tracer.start_as_current_span("rag.search") as span:          # 検索にかかった時間を、トレースに残す
+        # 絞り込みで件数が足りないときは、インデックスを続けて探す（pgvector 0.8 から）
+        session.execute(text("SET LOCAL hnsw.iterative_scan = strict_order"))
+        rows = session.exec(query.order_by(distance).limit(k)).all()   # 近い順に k 件だけ、データベースが選ぶ
+        span.set_attribute("rag.top_k", k)
+        span.set_attribute("rag.hits", len(rows))
+        if rows:
+            span.set_attribute("rag.best_score", round(1 - rows[0][1], 3))
     return [(chunk, 1 - d) for chunk, d in rows]                       # 近さ（1 に近いほど似ている）にして返す

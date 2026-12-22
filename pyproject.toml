@@ -18,6 +18,10 @@ dependencies = [
     "alembic==1.20.0",
     "pgvector==0.5.1",
     "procrastinate==3.10.0",
+    "structlog==26.1.0",
+    "opentelemetry-sdk==1.45.1",
+    "opentelemetry-exporter-otlp-proto-http==1.45.1",
+    "opentelemetry-instrumentation-google-genai==1.2b0",
 ]
 
 [dependency-groups]
@@ -31,3 +35,4 @@ ui = [
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning:google.genai.*"]   # ライブラリの中の注意（動きには関係しない）

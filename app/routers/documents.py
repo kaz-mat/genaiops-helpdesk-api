@@ -1,4 +1,5 @@
 """資料の窓口（アップロード・一覧・削除）"""
+import structlog
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from sqlmodel import Session, select
 
@@ -7,8 +8,10 @@ from app.auth import get_current_user
 from app.db import get_session
 from app.jobs import ingest_document
 from app.models import Chunk, Document, DocumentRead, User
+from app.telemetry import current_trace
 
 router = APIRouter(tags=["documents"])
+log = structlog.get_logger("app.documents")
 
 
 @router.post("/documents", status_code=202, response_model=DocumentRead)
@@ -26,7 +29,9 @@ def upload(file: UploadFile,
     session.add(doc)
     session.commit()
     session.refresh(doc)
-    ingest_document.defer(document_id=doc.id)    # ジョブをキューに入れる（取り込みはワーカーが動かす）
+    # ジョブをキューに入れる（取り込みはワーカーが動かす）。トレースのしるしも一緒に渡す
+    ingest_document.defer(document_id=doc.id, trace=current_trace())
+    log.info("資料を受け付けました", document_id=doc.id, size_bytes=len(data))   # 中身・ファイル名は書かない
     return doc
 
 

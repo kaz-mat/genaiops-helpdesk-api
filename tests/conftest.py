@@ -2,6 +2,7 @@
 import os
 
 os.environ.setdefault("JWT_SECRET", "test-only-secret-for-pytest-0123456789")   # テスト専用の値
+os.environ["OTEL_EXPORTER_OTLP_ENDPOINT"] = ""      # テストではトレースを送らない（Phoenix が無くても警告を出さない）
 
 import pytest
 from fastapi.testclient import TestClient

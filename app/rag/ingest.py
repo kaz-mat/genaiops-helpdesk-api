@@ -10,11 +10,11 @@ from app.rag.chunker import extract_text, split_into_chunks
 from app.rag.store import replace_chunks, set_status
 
 
-async def ingest(doc_id: int, llm) -> None:
+async def ingest(doc_id: int, llm) -> int | None:
     with Session(db.engine) as session:
         doc = session.get(Document, doc_id)
         if doc is None:                                   # 取り込みの前に削除された
-            return
+            return None
         filename, data = doc.filename, doc.content
     chunks = split_into_chunks(extract_text(filename, data))
     if not chunks:
@@ -26,3 +26,4 @@ async def ingest(doc_id: int, llm) -> None:
     # 前の断片を消してから書く（同じジョブが2回動いても、断片が二重にならない＝冪等）
     replace_chunks(doc_id, chunks, vectors)
     set_status(doc_id, "ready", chunk_count=len(chunks))
+    return len(chunks)
