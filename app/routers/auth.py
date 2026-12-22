@@ -6,7 +6,7 @@ from sqlmodel import Session, select
 from app import config
 from app.auth import create_access_token, get_current_user, hash_password, verify_password
 from app.db import get_session
-from app.limits import count_usage, today_start, tokens_today
+from app.limits import cost_today, count_usage, today_start, tokens_today
 from app.models import Token, UsageSummary, User, UserCreate, UserRead
 
 router = APIRouter(tags=["auth"])
@@ -39,5 +39,7 @@ def my_usage(user: User = Depends(get_current_user),
     start = today_start()
     return UsageSummary(requests_today=count_usage(session, user.id, start),
                         tokens_today=tokens_today(session, user.id),
+                        cost_today_usd=round(cost_today(session, user.id), 6),
                         daily_token_limit=config.DAILY_TOKEN_LIMIT,
+                        daily_cost_limit_usd=config.DAILY_COST_LIMIT_USD,
                         rate_per_minute=config.RATE_PER_MINUTE)

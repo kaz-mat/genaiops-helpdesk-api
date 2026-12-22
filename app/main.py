@@ -14,7 +14,7 @@ from app.auth import check_secret  # noqa: E402
 from app.jobs import qapp  # noqa: E402
 from app.llm.factory import check_provider  # noqa: E402
 from app.routers import (ask, assistant, auth, chat, conversations, documents,  # noqa: E402
-                         hello, tickets)
+                         hello, tickets, usage)
 
 
 @asynccontextmanager
@@ -48,4 +48,5 @@ app.include_router(chat.router)
 app.include_router(documents.router)
 app.include_router(ask.router)
 app.include_router(tickets.router)    
-app.include_router(assistant.router)  
+app.include_router(assistant.router)
+app.include_router(usage.router)  

@@ -4,7 +4,7 @@ import json
 from anthropic import AsyncAnthropic
 from pydantic import BaseModel, ValidationError
 
-from app.llm.base import LLMError, Message, Reply, ToolCall, ToolResult
+from app.llm.base import LLMError, Message, Reply, ToolCall, ToolResult, Usage
 from app.retry import with_retry
 
 
@@ -12,7 +12,7 @@ class AnthropicClient:
     def __init__(self, model: str, api_key: str):
         self.model = model
         self.client = AsyncAnthropic(api_key=api_key)
-        self.last_usage = (0, 0)
+        self.last_usage = Usage()
 
     def _messages(self, messages: list[Message]) -> list[dict]:
         return [{"role": m.role, "content": m.content} for m in messages]
@@ -22,7 +22,7 @@ class AnthropicClient:
         response = await with_retry(lambda: self.client.messages.create(
             model=self.model, max_tokens=1024, system=system,
             messages=self._messages(messages)))
-        self.last_usage = (response.usage.input_tokens, response.usage.output_tokens)
+        self.last_usage = Usage(response.usage.input_tokens, response.usage.output_tokens)
         return "".join(b.text for b in response.content if b.type == "text")
 
     async def stream(self, messages: list[Message], system: str):
@@ -39,7 +39,7 @@ class AnthropicClient:
             if event.type == "message_start":
                 input_tokens = event.message.usage.input_tokens
             elif event.type == "message_delta":
-                self.last_usage = (input_tokens, event.usage.output_tokens)
+                self.last_usage = Usage(input_tokens, event.usage.output_tokens)
             if event.type == "content_block_delta" and event.delta.type == "text_delta":
                 yield event.delta.text
             try:
@@ -74,7 +74,7 @@ class AnthropicClient:
         response = await with_retry(lambda: self.client.messages.create(
             model=self.model, max_tokens=1024, system=system,
             messages=self._items(items), tools=specs))
-        self.last_usage = (response.usage.input_tokens, response.usage.output_tokens)
+        self.last_usage = Usage(response.usage.input_tokens, response.usage.output_tokens)
         calls = [ToolCall(id=b.id, name=b.name, args=dict(b.input))
                  for b in response.content if b.type == "tool_use"]
         text = "".join(b.text for b in response.content if b.type == "text")
@@ -89,7 +89,7 @@ class AnthropicClient:
             tools=[{"name": "record", "description": "読み取った内容を記録する",
                     "input_schema": schema.model_json_schema()}],
             tool_choice={"type": "tool", "name": "record"}))
-        self.last_usage = (response.usage.input_tokens, response.usage.output_tokens)
+        self.last_usage = Usage(response.usage.input_tokens, response.usage.output_tokens)
         for b in response.content:
             if b.type == "tool_use":
                 try:

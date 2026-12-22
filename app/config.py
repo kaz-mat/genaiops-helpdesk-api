@@ -15,6 +15,7 @@ TOKEN_EXPIRE_MINUTES = int(os.environ.get("TOKEN_EXPIRE_MINUTES", "60"))  # ト�
 HISTORY_TURNS = int(os.environ.get("HISTORY_TURNS", "10"))              # AI に送る履歴（直近の往復の数）
 RATE_PER_MINUTE = int(os.environ.get("RATE_PER_MINUTE", "10"))          # 1人1分あたりの回数
 DAILY_TOKEN_LIMIT = int(os.environ.get("DAILY_TOKEN_LIMIT", "20000"))   # 1人1日あたりのトークン
+DAILY_COST_LIMIT_USD = float(os.environ.get("DAILY_COST_LIMIT_USD", "0.05"))  # 1人1日あたりの費用（ドル）
 
 # ---------------------------------------------------------------- RAG
 CHUNK_SIZE = int(os.environ.get("CHUNK_SIZE", "400"))        # チャンクの最大の文字数

@@ -10,6 +10,15 @@ class Message(BaseModel):
     content: str
 
 
+@dataclass
+class Usage:
+    """1回の呼び出しで使ったトークン（区分が重ならないように持つ）"""
+    input_tokens: int = 0       # 送ったトークン（キャッシュから読んだ分も含む）
+    output_tokens: int = 0      # 返ってきた答えのトークン（考えるトークンは含まない）
+    thinking_tokens: int = 0    # 考えるトークン（答えには出ないが、出力の単価がかかる）
+    cached_tokens: int = 0      # 送ったうち、キャッシュから読んだ分（input_tokens の内数）
+
+
 class LLMError(Exception):
     """AI のサービスの呼び出しに失敗した（status は 429・503 などの番号。分からなければ None）"""
 
@@ -44,7 +53,7 @@ class ToolResult:
 
 class LLMClient(Protocol):
     model: str                         # 利用量の記録に使う
-    last_usage: tuple[int, int]        # 直前の呼び出しの（送った, 返ってきた）トークン数
+    last_usage: Usage                  # 直前の呼び出しで使ったトークン
     async def generate(self, messages: list[Message],
                        system: str) -> str: ...
     def stream(self, messages: list[Message],

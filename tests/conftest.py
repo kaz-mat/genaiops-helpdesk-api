@@ -12,30 +12,30 @@ from sqlmodel import Session, SQLModel, create_engine
 
 from app import db, jobs
 from app.db import get_session
-from app.llm.base import LLMError
+from app.llm.base import LLMError, Usage
 from app.llm.factory import get_llm
 from app.main import app
 
 
 class FakeLLM:
     """本物の AI の代わりに、決まった答えを返す偽物（モック）。呼ばれた回数も数える"""
-    model = "fake-model"
+    model = "gemini-3.5-flash-lite"     # 料金表にある名前（費用の計算を確かめるため）
 
     def __init__(self):
         self.calls = 0
-        self.last_usage = (0, 0)
+        self.last_usage = Usage()
         self.fail = False            # True にすると、AI のサービスのエラーをまねる
 
     async def generate(self, messages, system):
         self.calls += 1
         if self.fail:
             raise LLMError("AI のサービスが混み合っています", 503)
-        self.last_usage = (100, 20)
+        self.last_usage = Usage(input_tokens=100, output_tokens=20)
         return "テスト用の回答です"
 
     async def stream(self, messages, system):
         self.calls += 1
-        self.last_usage = (100, 20)
+        self.last_usage = Usage(input_tokens=100, output_tokens=20)
         for piece in ["テスト用の", "回答です"]:
             yield piece
 

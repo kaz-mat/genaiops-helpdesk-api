@@ -4,7 +4,7 @@ import json
 from openai import AsyncOpenAI
 from pydantic import BaseModel, ValidationError
 
-from app.llm.base import LLMError, Message, Reply, ToolCall, ToolResult
+from app.llm.base import LLMError, Message, Reply, ToolCall, ToolResult, Usage
 from app.retry import with_retry
 
 
@@ -14,11 +14,11 @@ class OpenAIClient:
         self.model = model
         self.embed_model = embed_model
         self.client = AsyncOpenAI(api_key=api_key, base_url=base_url)
-        self.last_usage = (0, 0)
+        self.last_usage = Usage()
 
     def _keep_usage(self, usage) -> None:
         if usage is not None:
-            self.last_usage = (usage.prompt_tokens or 0, usage.completion_tokens or 0)
+            self.last_usage = Usage(usage.prompt_tokens or 0, usage.completion_tokens or 0)
 
     def _messages(self, messages: list[Message], system: str) -> list[dict]:
         """OpenAI では、システムの指示もメッセージの1つとして先頭に置く"""

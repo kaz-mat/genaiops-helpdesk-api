@@ -3,7 +3,7 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel, ValidationError
 
-from app.llm.base import LLMError, Message, Reply, ToolCall, ToolResult
+from app.llm.base import LLMError, Message, Reply, ToolCall, ToolResult, Usage
 from app.retry import with_retry
 
 # SDK が関数を自動で実行する機能（AFC）は使わない。指定しないと、呼ぶたびに注意のメッセージが出る
@@ -16,12 +16,15 @@ class GeminiClient:
         self.model = model
         self.embed_model = embed_model
         self.client = genai.Client(api_key=api_key)
-        self.last_usage = (0, 0)
+        self.last_usage = Usage()
 
     def _keep_usage(self, usage) -> None:
         """レスポンスに含まれる、使ったトークンの数を覚えておく"""
         if usage is not None:
-            self.last_usage = (usage.prompt_token_count or 0, usage.candidates_token_count or 0)
+            self.last_usage = Usage(input_tokens=usage.prompt_token_count or 0,
+                                    output_tokens=usage.candidates_token_count or 0,
+                                    thinking_tokens=usage.thoughts_token_count or 0,
+                                    cached_tokens=usage.cached_content_token_count or 0)
 
     def _contents(self, messages: list) -> list[types.Content]:
         """共通の形のメッセージを、Gemini の形（role は user / model）に並べ替える"""

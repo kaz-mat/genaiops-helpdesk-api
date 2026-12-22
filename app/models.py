@@ -98,13 +98,27 @@ class UsageLog(SQLModel, table=True):
     model: str                             # どのモデルか
     input_tokens: int = 0                  # 送ったトークン
     output_tokens: int = 0                 # 返ってきたトークン
+    thinking_tokens: int = 0               # 考えるトークン
+    cached_tokens: int = 0                 # キャッシュから読んだトークン（input_tokens の内数）
+    cost_usd: float = 0.0                  # 費用（ドル。料金表から計算）
 
 
 class UsageSummary(SQLModel):
     requests_today: int
     tokens_today: int
+    cost_today_usd: float
     daily_token_limit: int
+    daily_cost_limit_usd: float
     rate_per_minute: int
+
+
+class DailyCost(SQLModel):
+    """利用者ごと・日ごとの集計の1行"""
+    date: str                    # 日本時間の日付
+    email: str
+    requests: int
+    tokens: int
+    cost_usd: float
 
 
 # ---------------------------------------------------------------- 資料とチャンク
