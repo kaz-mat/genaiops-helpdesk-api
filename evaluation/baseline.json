@@ -1,0 +1,5 @@
+{
+  "recall_at_k": 0.7,
+  "code_pass_rate": 0.8,
+  "judge_pass_rate": 0.85
+}

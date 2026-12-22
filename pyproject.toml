@@ -35,4 +35,5 @@ ui = [
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+markers = ["eval: 本物の Gemini と PostgreSQL を使う評価の回帰テスト（キーが無ければ飛ばす）"]
 filterwarnings = ["ignore::DeprecationWarning:google.genai.*"]   # ライブラリの中の注意（動きには関係しない）

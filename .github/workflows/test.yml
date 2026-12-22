@@ -1,0 +1,33 @@
+# PR ごと（と main への push）に動くテスト: 答えが決まっている判定だけ（判定役は使わない）
+name: test
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:                                   # テスト専用の PostgreSQL（pgvector つき）
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: helpdesk
+          POSTGRES_PASSWORD: helpdesk
+          POSTGRES_DB: helpdesk_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U helpdesk"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://helpdesk:helpdesk@localhost:5432/helpdesk_test
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}    # Secrets に登録したキー（無ければ評価のテストは飛ばす）
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uv sync --locked
+      - run: uv run pytest -v
