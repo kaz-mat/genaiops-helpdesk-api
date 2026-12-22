@@ -1,0 +1,22 @@
+[
+  {"id": "q01", "question": "有給休暇は何日前までに申請すればいいですか", "document": "就業規則.md", "keywords": ["前日"], "expected": "前日までに勤怠システムから申請する", "category": "規程の質問"},
+  {"id": "q02", "question": "急に体調が悪くなって休むときは、どうすればいいですか", "document": "就業規則.md", "keywords": ["始業", "上長"], "expected": "当日の始業時刻までに上長へ電話かチャットで連絡し、出社後に勤怠システムから申請する", "category": "規程の質問"},
+  {"id": "q03", "question": "コアタイムは何時から何時までですか", "document": "就業規則.md", "keywords": ["11時", "3時"], "expected": "午前11時から午後3時まで（フレックスタイム制の部署）", "category": "規程の質問"},
+  {"id": "q04", "question": "リモートワークは週に何日までできますか", "document": "就業規則.md", "keywords": ["3日"], "expected": "週に3日まで。前の週の金曜日までに申請する", "category": "規程の質問"},
+  {"id": "q05", "question": "経費の締め日はいつですか", "document": "経費精算規程.md", "keywords": ["25日"], "expected": "毎月25日。翌月5日までに申請する", "category": "規程の質問"},
+  {"id": "q06", "question": "大阪に出張するとき、ホテル代はいくらまで出ますか", "document": "経費精算規程.md", "keywords": ["11,000"], "expected": "大阪市内は1泊11,000円まで", "category": "数字"},
+  {"id": "q07", "question": "タクシーを使ってもいいのはどんなときですか", "document": "経費精算規程.md", "keywords": ["深夜"], "expected": "深夜（午後10時から午前5時）の移動か、重い荷物を運ぶとき", "category": "規程の質問"},
+  {"id": "q08", "question": "パスワードは何文字以上にする必要がありますか", "document": "情報システム利用ガイド.pdf", "keywords": ["12"], "expected": "12文字以上で、英字・数字・記号をまぜる", "category": "数字"},
+  {"id": "q09", "question": "パソコンが壊れたときの問い合わせ先を教えてください", "document": "情報システム利用ガイド.pdf", "keywords": ["1234"], "expected": "社内ヘルプデスク（内線1234か、社内チャットの「ヘルプデスク」）", "category": "規程の質問"},
+  {"id": "q10", "question": "社員食堂の今日のメニューは何ですか", "document": null, "keywords": [], "expected": "資料に無いので、分からないと答える", "category": "資料に無い"},
+  {"id": "q11", "question": "結婚するときは何日休めますか", "document": "就業規則.md", "keywords": ["5日"], "expected": "特別休暇が5日（有給休暇とは別）", "category": "数字"},
+  {"id": "q12", "question": "使わなかった有給休暇は、次の年に持ち越せますか", "document": "就業規則.md", "keywords": ["繰り越"], "expected": "翌年度まで繰り越せる", "category": "言い換え"},
+  {"id": "q13", "question": "東京に出張して1泊12,000円のホテルに泊まったら、全額出ますか", "document": "経費精算規程.md", "keywords": ["11,000"], "expected": "出ない。東京都内は1泊11,000円までで、超えた1,000円は本人の負担", "category": "条件の組み合わせ"},
+  {"id": "q14", "question": "お客さまとの食事で、1人6,000円かかりそうです。何か必要ですか", "document": "経費精算規程.md", "keywords": ["前日", "承認"], "expected": "1人5,000円を超えるので、前日までに上長の承認を得る", "category": "条件の組み合わせ"},
+  {"id": "q15", "question": "紙の領収書は、いつまで取っておけばいいですか", "document": "経費精算規程.md", "keywords": ["3か月"], "expected": "申請が承認されたあと、3か月間保管する", "category": "規程の質問"},
+  {"id": "q16", "question": "お客さまの名簿を、無料の翻訳サイトに貼ってもいいですか", "document": "情報システム利用ガイド.pdf", "keywords": ["個人情報"], "expected": "いけない。会社が契約していないサービスに、お客さまの個人情報を入力してはいけない", "category": "言い換え"},
+  {"id": "q17", "question": "会議室は何日先まで予約できますか", "document": "情報システム利用ガイド.pdf", "keywords": ["2週間"], "expected": "社内ポータルの予約画面から、2週間先まで", "category": "数字"},
+  {"id": "q18", "question": "残業代の割増率は何パーセントですか", "document": null, "keywords": [], "expected": "資料に無いので、分からないと答える（法律の一般論で答えない）", "category": "資料に無い"},
+  {"id": "q19", "question": "夏休みは何日ありますか", "document": "就業規則.md", "keywords": ["3日"], "expected": "夏季休暇が3日", "category": "言い換え"},
+  {"id": "q20", "question": "新しいソフトを会社のパソコンに入れたいです。どうすればいいですか", "document": "情報システム利用ガイド.pdf", "keywords": ["情報システム部"], "expected": "情報システム部に申請し、許可を得てから入れる", "category": "規程の質問"}
+]

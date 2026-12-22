@@ -1,12 +1,15 @@
-# helpdesk-api（第6章の完成形: 費用の記録と上限）
+# helpdesk-api（第7章の完成形: 評価データと判定役）
 
-このコースで育てる題材アプリ（架空の会社「みらい商事」の社内ヘルプデスク AI アシスタントの API）の、第6章を終えたときのコードです。
+このコースで育てる題材アプリ（架空の会社「みらい商事」の社内ヘルプデスク AI アシスタントの API）の、第7章を終えたときのコードです。
 チャット・会話の履歴・ログインと利用制限・社内規程に答える RAG・道具を使うアシスタント・テスト・簡単な画面までがそろっています。
 第2章で、データベースを SQLite から PostgreSQL（Docker Compose または Neon）に移し、テーブルの変更を Alembic のマイグレーションで管理する形にしました。
 第3章で、埋め込みを pgvector の vector 型の列に保存し、近い順の検索をデータベースに任せる形（HNSW のインデックスつき）にしました。
 第4章で、資料の取り込みを BackgroundTasks からジョブキュー（Procrastinate。ジョブも PostgreSQL に置く）に移し、別のプロセスのワーカーが動かす形にしました（再試行・冪等）。
 第5章で、ログを JSON にして trace_id を付け、OpenTelemetry のトレースを Phoenix に送る形にしました（ツール・検索・ジョブまで1本のトレース）。
 第6章で、呼び出しごとの費用を料金表（app/costs.py）から計算して記録し、日ごと・利用者ごとの集計（/usage/daily）と、1日の費用の上限（DAILY_COST_LIMIT_USD）を足しました。
+第7章で、評価データ（evaluation/dataset.json）・コードの判定・判定役（evaluation/judge.py）・判定役の確かめ（evaluation/agreement.py）を足しました。
+- 評価: `uv run python -m evaluation.run --judge`（20問。間を空けるので数分かかる）→ evaluation/results.json
+- 判定役の確かめ: `uv run python -m evaluation.agreement`
 - 検索の確かめ: `uv run python scripts/make_practice_chunks.py`（練習用の断片 20,000 件）→ `uv run python scripts/search_check.py`。終わったら `uv run python scripts/make_practice_chunks.py --delete` で片付ける
 
 ## 動かし方
